@@ -175,6 +175,7 @@ flowchart TD
 
 ```text
 live_translate/
+├── extension/              # Manifest, icon và trang phụ của tiện ích Chrome/Edge
 ├── public/                 # Tệp tĩnh công khai
 ├── src/
 │   ├── assets/             # Hình ảnh & icons
@@ -311,6 +312,25 @@ Khi nhúng, app mặc định nghe **âm thanh của tab** (hãy bật chia sẻ
 - Trang chủ phải chạy HTTPS (hoặc `localhost`). Nếu trang có CSP, cần cho phép domain của app trong `script-src` và `frame-src`; nếu có `Permissions-Policy`, cần cho phép `microphone` và `display-capture`. Bookmark không chạy được trên các trang chặn bằng CSP.
 - Mỗi người dùng tự nhập API Key trong khung nhúng; trình duyệt có thể lưu key riêng cho từng trang chủ.
 - **Không đặt `API_KEY` / `VITE_GEMINI_API_KEY` khi build bản deploy công khai**, vì key sẽ nằm trong file JS mà ai cũng tải được.
+
+### Tiện ích Chrome / Edge
+
+Chạy được trên cả các trang chặn script nhúng bằng CSP, không cần deploy app.
+
+```bash
+npm run build:extension
+```
+
+1. Mở `chrome://extensions` (hoặc `edge://extensions`), bật **Chế độ dành cho nhà phát triển**.
+2. Chọn **Tải tiện ích đã giải nén** rồi chọn thư mục `dist-extension`.
+3. Ở tab cần dịch, bấm biểu tượng Lingua Live để mở thanh bên, nhập API Key trong Cài đặt rồi bấm bắt đầu.
+
+Lưu ý:
+
+- Mỗi tab cần bấm biểu tượng tiện ích một lần thì mới thu âm trực tiếp được; nếu chưa bấm, trình duyệt sẽ hiện hộp thoại chọn tab để chia sẻ (nhớ bật âm thanh).
+- Lần đầu dùng micro, tiện ích mở một tab để xin quyền; cho phép xong thì quay lại thanh bên bấm bắt đầu.
+- Tiện ích không dùng Silero VAD (trình duyệt cấm tiện ích tải mã từ CDN) mà phát hiện im lặng theo âm lượng.
+- Bản build tiện ích không nhúng API key trong `.env`.
 
 ---
 

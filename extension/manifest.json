@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Lingua Live — Dịch trực tiếp",
+  "short_name": "Lingua Live",
+  "version": "1.0.0",
+  "description": "Nghe âm thanh của tab hoặc micro và hiện phụ đề tiếng Việt trực tiếp trong thanh bên, dùng Gemini Live.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "Mở Lingua Live" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "index.html" },
+  "permissions": ["activeTab", "sidePanel", "tabCapture"]
+}

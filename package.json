@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:extension": "tsc -b && vite build --mode extension",
     "lint": "oxlint",
     "preview": "vite preview"
   },

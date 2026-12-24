@@ -7,6 +7,7 @@ import type {
 } from './types';
 import { DEFAULT_SETTINGS, LIVE_TRANSLATE_MODEL, upgradeModel } from './types';
 import { IS_EMBED } from './utils/embed';
+import { IS_EXTENSION } from './utils/extension';
 import { AudioStreamer, getAvailableAudioDevices } from './services/audioStreamer';
 import { GeminiLiveClient } from './services/geminiLiveClient';
 import { DemoSimulator } from './services/demoSimulator';
@@ -40,8 +41,8 @@ export function App() {
         const merged: AppSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
         return { ...merged, model: upgradeModel(merged.model) };
       }
-      // Khi nhúng, mặc định nghe âm thanh của chính trang đang mở
-      return IS_EMBED ? { ...DEFAULT_SETTINGS, audioSourceType: 'system' } : DEFAULT_SETTINGS;
+      // Khi nhúng hoặc chạy trong tiện ích, mặc định nghe âm thanh của chính trang đang mở
+      return IS_EMBED || IS_EXTENSION ? { ...DEFAULT_SETTINGS, audioSourceType: 'system' } : DEFAULT_SETTINGS;
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -496,7 +497,8 @@ export function App() {
       });
 
       // 4. Kích hoạt Silero VAD (Voice Activity Detection bằng Deep Learning) nếu bật
-      if (settings.enableSileroVAD !== false && settings.audioSourceType === 'microphone') {
+      // Tiện ích không được tải mã từ CDN nên dùng bộ phát hiện im lặng theo âm lượng
+      if (!IS_EXTENSION && settings.enableSileroVAD !== false && settings.audioSourceType === 'microphone') {
         const currentStream = streamer.getMediaStream();
         if (currentStream) {
           try {

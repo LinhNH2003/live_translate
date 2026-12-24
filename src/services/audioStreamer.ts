@@ -1,5 +1,8 @@
 import type { AudioSourceType, NoiseSuppressionLevel } from '../types';
 import { IS_EMBED } from '../utils/embed';
+import { IS_EXTENSION, captureActiveTab, ensureMicPermission } from '../utils/extension';
+// File riêng thay vì blob: vì CSP của tiện ích trình duyệt chặn script blob
+import workletUrl from '../worklets/pcmCapture.js?url&no-inline';
 import { AudioEnhancerChain, type AudioEnhancerOptions } from './audioEnhancer';
 
 export interface AudioStreamerCallbacks {
@@ -16,81 +19,6 @@ export interface AudioStreamerStartOptions {
   enableSpeechClarityBoost?: boolean;
 }
 
-const WORKLET_PROCESSOR_CODE = `
-class PcmCaptureProcessor extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.bufferSize = 2048;
-    this.buffer = new Float32Array(this.bufferSize);
-    this.bufferIndex = 0;
-
-    // DC-Blocker state: khử độ lệch một chiều của micro
-    this.lastInput = 0;
-    this.lastOutput = 0;
-
-    // Adaptive Soft Noise Gate
-    this.gateThreshold = 0.007; // Default medium threshold
-    this.currentGain = 1.0;
-    this.gainAttack = 0.12;   // Mở cổng mượt (~5ms)
-    this.gainRelease = 0.02;  // Đóng cổng êm (~150ms) để giữ trọn vẹn âm đuôi từ vựng
-
-    this.port.onmessage = (e) => {
-      if (e.data && typeof e.data.gateThreshold === 'number') {
-        this.gateThreshold = e.data.gateThreshold;
-      }
-    };
-  }
-
-  process(inputs) {
-    const input = inputs[0];
-    if (!input || !input[0]) return true;
-    const channelData = input[0];
-
-    // 1. Tính toán năng lượng RMS của block âm thanh hiện tại
-    let sumSquares = 0;
-    for (let i = 0; i < channelData.length; i++) {
-      sumSquares += channelData[i] * channelData[i];
-    }
-    const rms = Math.sqrt(sumSquares / channelData.length);
-
-    // 2. Xác định mục tiêu Gain dựa trên ngưỡng tiếng ồn
-    let targetGain = 1.0;
-    if (this.gateThreshold > 0 && rms < this.gateThreshold) {
-      // Khi không có tiếng nói (chỉ có tiếng quạt nền / xì phòng):
-      // Giảm âm lượng xuống ~24dB (0.06x) để triệt tiêu tiếng rè, tránh ngắt đột ngột gây click âm
-      targetGain = 0.06;
-    }
-
-    // 3. Xử lý mẫu âm thanh qua Gate và DC-Blocker
-    for (let i = 0; i < channelData.length; i++) {
-      // Smooth envelope follower
-      if (this.currentGain < targetGain) {
-        this.currentGain += (targetGain - this.currentGain) * this.gainAttack;
-      } else {
-        this.currentGain += (targetGain - this.currentGain) * this.gainRelease;
-      }
-
-      const gatedSample = channelData[i] * this.currentGain;
-
-      // DC Blocker filter: y[n] = x[n] - x[n-1] + 0.995 * y[n-1]
-      const filteredSample = gatedSample - this.lastInput + 0.995 * this.lastOutput;
-      this.lastInput = gatedSample;
-      this.lastOutput = filteredSample;
-
-      this.buffer[this.bufferIndex++] = filteredSample;
-      if (this.bufferIndex >= this.bufferSize) {
-        this.port.postMessage(this.buffer.slice(0));
-        this.bufferIndex = 0;
-      }
-    }
-
-    return true;
-  }
-}
-
-registerProcessor('pcm-capture-processor', PcmCaptureProcessor);
-`;
-
 export class AudioStreamer {
   private callbacks: AudioStreamerCallbacks;
   private audioContext: AudioContext | null = null;
@@ -101,7 +29,7 @@ export class AudioStreamer {
   private analyser: AnalyserNode | null = null;
   private animFrameId: number | null = null;
   private isStreaming = false;
-  private workletBlobUrl: string | null = null;
+  private playbackContext: AudioContext | null = null;
 
   // Fallback DSP states for ScriptProcessor
   private fallbackLastInput = 0;
@@ -139,7 +67,13 @@ export class AudioStreamer {
       this.setGateThresholdFromLevel(config.noiseSuppressionLevel || 'medium');
 
       // 1. Get MediaStream based on source type
-      if (config.sourceType === 'system') {
+      const tabStream = IS_EXTENSION && config.sourceType === 'system' ? await captureActiveTab() : null;
+      if (tabStream) {
+        this.mediaStream = tabStream;
+        // tabCapture tắt tiếng tab gốc nên phải phát lại cho người dùng nghe
+        this.playbackContext = new AudioContext();
+        this.playbackContext.createMediaStreamSource(tabStream).connect(this.playbackContext.destination);
+      } else if (config.sourceType === 'system') {
         if (!navigator.mediaDevices?.getDisplayMedia) {
           throw new Error('Trình duyệt của bạn không hỗ trợ chia sẻ âm thanh hệ thống (getDisplayMedia).');
         }
@@ -164,6 +98,8 @@ export class AudioStreamer {
         displayStream.getVideoTracks().forEach((track) => track.stop());
         this.mediaStream = displayStream;
       } else {
+        if (IS_EXTENSION) await ensureMicPermission();
+
         const audioConstraints: MediaTrackConstraints = {
           channelCount: 1,
           echoCancellation: { ideal: true },
@@ -247,9 +183,7 @@ export class AudioStreamer {
       let workletInitialized = false;
       if (this.audioContext.audioWorklet) {
         try {
-          const blob = new Blob([WORKLET_PROCESSOR_CODE], { type: 'application/javascript' });
-          this.workletBlobUrl = URL.createObjectURL(blob);
-          await this.audioContext.audioWorklet.addModule(this.workletBlobUrl);
+          await this.audioContext.audioWorklet.addModule(workletUrl);
 
           this.workletNode = new AudioWorkletNode(this.audioContext, 'pcm-capture-processor');
           this.workletNode.port.onmessage = (e) => {
@@ -387,9 +321,9 @@ export class AudioStreamer {
       this.workletNode = null;
     }
 
-    if (this.workletBlobUrl) {
-      URL.revokeObjectURL(this.workletBlobUrl);
-      this.workletBlobUrl = null;
+    if (this.playbackContext) {
+      this.playbackContext.close().catch(() => {});
+      this.playbackContext = null;
     }
 
     if (this.scriptProcessor) {

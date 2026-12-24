@@ -1,4 +1,5 @@
 import React from 'react';
+import { IS_EXTENSION } from '../utils/extension';
 import { 
   Sparkles, 
   Settings as SettingsIcon, 
@@ -206,15 +207,17 @@ const HeaderComponent: React.FC<HeaderProps> = ({
             <span>{isDemoMode ? 'Đang bật' : 'Mẫu'}</span>
           </button>
 
-          {/* Fullscreen Button */}
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình để tập trung'}
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800/70 transition-colors"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
+          {/* Fullscreen Button (thanh bên của tiện ích không phóng to được) */}
+          {!IS_EXTENSION && (
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình để tập trung'}
+              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800/70 transition-colors"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          )}
 
           {/* Theme Toggle */}
           <button
