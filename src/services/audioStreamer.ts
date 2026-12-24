@@ -1,4 +1,5 @@
 import type { AudioSourceType, NoiseSuppressionLevel } from '../types';
+import { IS_EMBED } from '../utils/embed';
 import { AudioEnhancerChain, type AudioEnhancerOptions } from './audioEnhancer';
 
 export interface AudioStreamerCallbacks {
@@ -150,7 +151,9 @@ export class AudioStreamer {
             noiseSuppression: false,
             autoGainControl: false,
           },
-        });
+          // Khi nhúng: đề xuất chia sẻ chính tab của trang chủ (Chromium)
+          ...(IS_EMBED && { preferCurrentTab: true }),
+        } as DisplayMediaStreamOptions);
 
         const audioTracks = displayStream.getAudioTracks();
         if (audioTracks.length === 0) {

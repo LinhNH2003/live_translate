@@ -62,9 +62,24 @@ export interface AppSettings {
   enableSileroVAD: boolean;
 }
 
+export const LIVE_TRANSLATE_MODEL = 'models/gemini-4-live-translate';
+export const LIVE_MODEL = 'models/gemini-4-live';
+
+// Model thế hệ trước -> model Gemini 4 thay thế (theo hướng dẫn migrate của Google)
+const REPLACED_MODELS: Record<string, string> = {
+  'gemini-3.5-live-translate-preview': LIVE_TRANSLATE_MODEL,
+  'gemini-3.8-live': LIVE_MODEL,
+  'gemini-3.8-live-extended-thinking': LIVE_MODEL,
+};
+
+/** Chuyển model cũ đã lưu trong localStorage sang Gemini 4; giữ nguyên các mã tùy chỉnh khác. */
+export function upgradeModel(model: string): string {
+  return REPLACED_MODELS[model.replace(/^models\//, '')] ?? model;
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: (import.meta as any).env?.API_KEY || (import.meta as any).env?.VITE_GEMINI_API_KEY || '',
-  model: 'models/gemini-3.5-live-translate-preview',
+  model: LIVE_TRANSLATE_MODEL,
   targetLanguageCode: 'vi',
   echoTargetLanguage: true,
   playAudioOutput: false,

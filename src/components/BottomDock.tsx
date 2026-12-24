@@ -111,7 +111,7 @@ const BottomDockComponent: React.FC<BottomDockProps> = ({
         <button
           type="button"
           onClick={onToggleStartStop}
-          className={`flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm tracking-wide transition-all shadow-lg active:scale-95 ${
+          className={`flex items-center gap-2 whitespace-nowrap px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm tracking-wide transition-all shadow-lg active:scale-95 ${
             isRunning
               ? 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-rose-600/30 border border-rose-400/30 animate-pulse'
               : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600 hover:brightness-110 text-white shadow-emerald-500/25 border border-white/20'

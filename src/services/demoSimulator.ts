@@ -9,6 +9,7 @@ export class DemoSimulator {
   private timer: number | null = null;
   private volumeTimer: number | null = null;
   private isRunning = false;
+  private isPaused = false;
   private currentSegmentIndex = 0;
 
   private sampleSegments = [
@@ -41,10 +42,11 @@ export class DemoSimulator {
   public start(mode: 'vi_only' | 'bilingual' = 'vi_only'): void {
     this.stop();
     this.isRunning = true;
+    this.isPaused = false;
     this.currentSegmentIndex = 0;
 
     this.volumeTimer = window.setInterval(() => {
-      if (!this.isRunning) return;
+      if (!this.isRunning || this.isPaused) return;
       const baseVol = 0.35 + Math.random() * 0.45;
       this.callbacks.onVolumeChange(baseVol);
     }, 120);
@@ -70,6 +72,7 @@ export class DemoSimulator {
         clearInterval(streamInterval);
         return;
       }
+      if (this.isPaused) return;
 
       if (wordIdx < words.length) {
         const nextWord = (wordIdx === 0 ? '' : ' ') + words[wordIdx];
@@ -86,6 +89,11 @@ export class DemoSimulator {
         }, 300);
       }
     }, 140);
+  }
+
+  public setPaused(paused: boolean): void {
+    this.isPaused = paused;
+    if (paused) this.callbacks.onVolumeChange(0);
   }
 
   public stop(): void {

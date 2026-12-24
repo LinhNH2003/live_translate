@@ -59,7 +59,7 @@ Hiện nay trên thị trường mã nguồn mở có nhiều repo hỗ trợ d�
 
 1. **Sử dụng Gemini Live API Key Miễn phí (Zero Cloud Cost):**
    - Bạn chỉ cần lấy API Key miễn phí từ [Google AI Studio](https://aistudio.google.com/).
-   - Tận dụng sức mạnh của các mô hình đa phương thức hàng đầu hiện nay (`gemini-2.0-flash-exp`, `gemini-2.5-flash`, `gemini-3.5-preview`) với hạn mức miễn phí dồi dào, không lo hết credit hay hóa đơn phát sinh.
+   - Tận dụng sức mạnh của các mô hình đa phương thức hàng đầu hiện nay (`gemini-4-live-translate`, `gemini-4-live`) với hạn mức miễn phí dồi dào, không lo hết credit hay hóa đơn phát sinh.
 
 2. **Cực kỳ nhẹ & Thân thiện với mọi cấu hình máy tính (No GPU Required):**
    - Không còn nỗi lo máy tính đơ giật, lag hình trong lúc họp online do chạy các mô hình AI nặng nề trên máy.
@@ -84,7 +84,7 @@ Hiện nay trên thị trường mã nguồn mở có nhiều repo hỗ trợ d�
 
 ### 1. Kết nối Google Gemini Multimodal Live API (WebSocket)
 - **Truyền nhận hai chiều siêu tốc (Bidirectional Streaming):** Kết nối trực tiếp qua `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent`.
-- **Hỗ trợ các model thế hệ mới:** Tương thích với `gemini-2.0-flash-exp`, `gemini-2.5-flash-native-audio-preview`, `gemini-3.5-live-translate-preview`.
+- **Hỗ trợ các model thế hệ mới:** `gemini-4-live-translate` (mặc định, chuyên dịch trực tiếp) và `gemini-4-live`.
 - **Streaming Text Deltas:** Hiển thị tức thì từng từ vựng khi AI đang suy nghĩ và dịch, tạo cảm giác mượt mà tự nhiên như phụ đề truyền hình trực tiếp.
 - **Tự động kết nối lại (Auto-reconnect):** Cơ chế tự động hồi phục phiên khi rớt mạng hoặc ngắt kết nối WebSocket đột ngột.
 
@@ -148,7 +148,7 @@ flowchart TD
 
     subgraph GeminiLive["Google Gemini Multimodal Live API"]
         WS["WebSocket (wss://generativelanguage.googleapis.com)"]
-        MODEL["Gemini 2.0 / 2.5 / 3.5 Live Model"]
+        MODEL["Gemini 4 Live Translate / Gemini 4 Live"]
     end
 
     subgraph UI["Giao diện Người dùng (React 19 + Tailwind v4)"]
@@ -273,7 +273,7 @@ Thư mục tĩnh `dist/` sẽ được tạo ra, sẵn sàng để triển khai 
 2. Dán mã khóa vào ô **Gemini API Key**.
 3. Nhấn **Kiểm tra** để hệ thống xác thực tính hợp lệ của key với Google.
 4. Tùy chỉnh các thông số bổ sung nếu cần:
-   - **Mô hình AI:** Chọn model hỗ trợ Live WebSocket (mặc định: `models/gemini-3.5-live-translate-preview` hoặc `gemini-2.0-flash-exp`).
+   - **Mô hình AI:** Chọn model hỗ trợ Live WebSocket (mặc định: `models/gemini-4-live-translate`, hoặc `models/gemini-4-live`).
    - **DSP Khử nhiễu:** Bật/tắt cổng khử nhiễu (Noise Gate: Thấp / Vừa / Cao), Dynamic Compressor, Speech Clarity Boost.
    - **Silero VAD:** Bật tính năng nhận diện giọng nói AI để lọc bỏ tiếng ồn môi trường.
    - **Từ điển chuyên ngành (Glossary):** Nhập các từ khóa chuyên ngành để Gemini dịch chuẩn xác hơn.
@@ -284,6 +284,33 @@ Thư mục tĩnh `dist/` sẽ được tạo ra, sẵn sàng để triển khai 
 - **Để dịch giọng nói của bạn:** Chọn nguồn **Micro**, sau đó bấm **Bắt đầu**.
 - **Để dịch cuộc họp / Video YouTube:** Chọn nguồn **Âm thanh họp/tab**, cấp quyền chia sẻ tab có âm thanh và bấm **Bắt đầu**.
 - **Chế độ Demo:** Nếu chưa có API Key, nhấn nút **Chế độ Demo** trên thanh Header để trải nghiệm các tính năng phụ đề mô phỏng.
+
+### Nhúng vào trang web khác
+
+Sau khi deploy app (HTTPS), thêm một dòng vào trang muốn nhúng:
+
+```html
+<script src="https://<domain-cua-app>/embed.js" async></script>
+```
+
+Trang sẽ có nút nổi mở khung phụ đề, chạy trong `iframe` nên không ảnh hưởng CSS/JS của trang chủ. Tùy chọn:
+
+| Thuộc tính | Giá trị | Mặc định |
+|---|---|---|
+| `data-position` | `right`, `left` | `right` |
+| `data-open` | `true` để mở sẵn khung | đóng |
+
+Với trang không sửa được mã nguồn, tạo một bookmark có địa chỉ sau rồi bấm khi đang ở trang đó:
+
+```text
+javascript:(()=>{const s=document.createElement('script');s.src='https://<domain-cua-app>/embed.js';s.dataset.open='true';document.body.append(s)})()
+```
+
+Khi nhúng, app mặc định nghe **âm thanh của tab** (hãy bật chia sẻ âm thanh trong hộp thoại của trình duyệt). Lưu ý:
+
+- Trang chủ phải chạy HTTPS (hoặc `localhost`). Nếu trang có CSP, cần cho phép domain của app trong `script-src` và `frame-src`; nếu có `Permissions-Policy`, cần cho phép `microphone` và `display-capture`. Bookmark không chạy được trên các trang chặn bằng CSP.
+- Mỗi người dùng tự nhập API Key trong khung nhúng; trình duyệt có thể lưu key riêng cho từng trang chủ.
+- **Không đặt `API_KEY` / `VITE_GEMINI_API_KEY` khi build bản deploy công khai**, vì key sẽ nằm trong file JS mà ai cũng tải được.
 
 ---
 

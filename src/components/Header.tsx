@@ -134,11 +134,11 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               <Sparkles className="w-4 h-4 text-white" />
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-base tracking-tight text-white">
+              <span className="hidden sm:inline whitespace-nowrap font-extrabold text-base tracking-tight text-white">
                 Lingua Live
               </span>
               <span className="hidden xl:inline-block px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                Gemini 3.5 Live
+                Gemini 4 Live
               </span>
             </div>
           </div>
@@ -151,7 +151,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
         {/* Center: Language Pill + Audio Source + Timer */}
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Compact Language & Audio Pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-750 text-xs text-slate-300 shadow-sm">
+          <div className="hidden min-[400px]:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-750 text-xs text-slate-300 shadow-sm">
             <span className="flex items-center gap-1 font-semibold text-slate-200">
               <span className="text-sm leading-none">🇬🇧</span>
               <span className="text-[11px] font-bold tracking-wide">EN</span>

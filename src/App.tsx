@@ -5,7 +5,8 @@ import type {
   AppSettings, 
   AudioDeviceOption 
 } from './types';
-import { DEFAULT_SETTINGS } from './types';
+import { DEFAULT_SETTINGS, LIVE_TRANSLATE_MODEL, upgradeModel } from './types';
+import { IS_EMBED } from './utils/embed';
 import { AudioStreamer, getAvailableAudioDevices } from './services/audioStreamer';
 import { GeminiLiveClient } from './services/geminiLiveClient';
 import { DemoSimulator } from './services/demoSimulator';
@@ -27,13 +28,20 @@ import {
 
 const STORAGE_KEY = 'lingua_live_settings_v2';
 const MAX_DOM_SEGMENTS = 80;
+// Gemini Live đóng phiên sau 120s không nhận dữ liệu từ client
+const PAUSE_KEEPALIVE_MS = 30_000;
 
 export function App() {
   // --- Persistent Settings ---
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+      if (saved) {
+        const merged: AppSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+        return { ...merged, model: upgradeModel(merged.model) };
+      }
+      // Khi nhúng, mặc định nghe âm thanh của chính trang đang mở
+      return IS_EMBED ? { ...DEFAULT_SETTINGS, audioSourceType: 'system' } : DEFAULT_SETTINGS;
     } catch {
       return DEFAULT_SETTINGS;
     }
@@ -85,6 +93,14 @@ export function App() {
   const interimViRef = useRef<string>('');
   const interimEnRef = useRef<string>('');
   const isStoppingRef = useRef<boolean>(false);
+
+  // Callback âm thanh sống suốt phiên nên phải đọc trạng thái tạm dừng qua ref
+  const isPausedRef = useRef<boolean>(false);
+  const lastAudioSentRef = useRef<number>(0);
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+    demoSimulatorRef.current?.setPaused(isPaused);
+  }, [isPaused]);
 
   // Client-side Silence Fallback Timer & Turn tracking
   const silenceTimerRef = useRef<number | null>(null);
@@ -370,7 +386,7 @@ export function App() {
     setConnectionState('requesting_permission');
 
     try {
-      // 1. Create Gemini 3.5 Live Translate Client
+      // 1. Create Gemini Live Translate Client
       const geminiClient = new GeminiLiveClient({
         onOpen: () => {
           setConnectionState('connecting');
@@ -413,7 +429,7 @@ export function App() {
       // 2. Connect WebSocket with translationConfig, sliding window & custom glossary
       await geminiClient.connect({
         apiKey: settings.apiKey,
-        model: settings.model || 'models/gemini-3.5-live-translate-preview',
+        model: settings.model || LIVE_TRANSLATE_MODEL,
         targetLanguageCode: settings.targetLanguageCode || 'vi',
         echoTargetLanguage: settings.echoTargetLanguage !== false,
         filterFillerWords: settings.filterFillerWords !== false,
@@ -426,9 +442,14 @@ export function App() {
       // 3. Start Audio Streamer
       const streamer = new AudioStreamer({
         onAudioData: (base64Pcm) => {
-          if (!isPaused) {
-            geminiClientRef.current?.sendAudioChunk(base64Pcm);
+          const now = Date.now();
+          if (isPausedRef.current) {
+            if (now - lastAudioSentRef.current < PAUSE_KEEPALIVE_MS) return;
+            // Giữ phiên bằng một gói im lặng (PCM toàn số 0), không gửi âm thanh thật
+            base64Pcm = base64Pcm.replace(/[^=]/g, 'A');
           }
+          lastAudioSentRef.current = now;
+          geminiClientRef.current?.sendAudioChunk(base64Pcm);
         },
         onVolumeChange: (vol) => {
           setAudioVolume(vol);

@@ -1,4 +1,5 @@
 import type { TranslationTopic, TranslationTone } from '../types';
+import { LIVE_TRANSLATE_MODEL } from '../types';
 
 export interface GeminiLiveCallbacks {
   onOpen: () => void;
@@ -142,7 +143,7 @@ export class GeminiLiveClient {
         return reject(err);
       }
 
-      const model = config.model || 'models/gemini-3.5-live-translate-preview';
+      const model = config.model || LIVE_TRANSLATE_MODEL;
       const formattedModel = model.startsWith('models/') ? model : `models/${model}`;
       const targetLang = config.targetLanguageCode || 'vi';
       const echoTarget = config.echoTargetLanguage !== false;
@@ -174,6 +175,7 @@ export class GeminiLiveClient {
 
         // translationConfig được server chấp nhận cho cả model translate chuyên dụng
         // lẫn Gemini 3.8 Live (đã probe xác nhận), giúp bám đúng ngôn ngữ đích.
+        // gemini-4-live không có field này trong tài liệu nên chỉ dịch theo systemInstruction.
         if (isTranslateModel || isGemini38) {
           generationConfig.translationConfig = {
             targetLanguageCode: targetLang,

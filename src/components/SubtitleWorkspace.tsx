@@ -291,7 +291,7 @@ const SubtitleWorkspaceComponent: React.FC<SubtitleWorkspaceProps> = ({
       <div className={`w-full mx-auto flex-1 flex flex-col min-h-0 ${getMaxWidthClass()}`}>
         
         {/* Workspace Toolbar - Streamlined & Compact */}
-        <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 mb-2 bg-slate-900/60 backdrop-blur-md rounded-xl border border-slate-800/70 shadow-sm shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 mb-2 bg-slate-900/60 backdrop-blur-md rounded-xl border border-slate-800/70 shadow-sm shrink-0">
           
           {/* Mode Switcher: Only VI vs Bilingual */}
           <div className="flex items-center gap-1 bg-slate-950/80 p-0.5 rounded-lg border border-slate-800/80">
@@ -304,8 +304,8 @@ const SubtitleWorkspaceComponent: React.FC<SubtitleWorkspaceProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Chỉ tiếng Việt</span>
+              <Eye className="hidden sm:block w-3.5 h-3.5" />
+              <span className="whitespace-nowrap">Chỉ tiếng Việt</span>
             </button>
             <button
               type="button"
@@ -316,8 +316,8 @@ const SubtitleWorkspaceComponent: React.FC<SubtitleWorkspaceProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Languages className="w-3.5 h-3.5" />
-              <span>Song ngữ</span>
+              <Languages className="hidden sm:block w-3.5 h-3.5" />
+              <span className="whitespace-nowrap">Song ngữ</span>
             </button>
           </div>
 
@@ -332,7 +332,7 @@ const SubtitleWorkspaceComponent: React.FC<SubtitleWorkspaceProps> = ({
             >
               A⁻
             </button>
-            <span className="text-[11px] font-mono uppercase px-1 text-indigo-300 font-bold min-w-[24px] text-center">
+            <span className="hidden sm:inline text-[11px] font-mono uppercase px-1 text-indigo-300 font-bold min-w-[24px] text-center">
               {fontSize}
             </span>
             <button
